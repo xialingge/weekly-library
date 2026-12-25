@@ -1,0 +1,33 @@
+{
+  "$comment": "标签体系配置:scripts/enrich-llm.mjs 按此体系用 LLM 给条目打标签。改标签/增删分类后,跑 node scripts/enrich-llm.mjs --fresh 全量重标。ids 用小写英文,labels 为前端展示名。",
+  "topics": [
+    { "id": "ai", "label": "AI / 大模型", "desc": "人工智能、大语言模型、AI 应用及其社会影响" },
+    { "id": "dev", "label": "编程开发", "desc": "软件工程、编程语言、开源项目、代码质量、程序员日常" },
+    { "id": "web", "label": "前端 / Web", "desc": "网页技术、CSS、浏览器、Web 平台与标准" },
+    { "id": "backend", "label": "后端 / 数据库", "desc": "服务端架构、数据库、API 设计、分布式系统" },
+    { "id": "devops", "label": "运维 / 云", "desc": "Docker、Kubernetes、部署、云计算、监控、DevOps" },
+    { "id": "security", "label": "安全 / 隐私", "desc": "信息安全、加密、漏洞、诈骗、个人隐私保护" },
+    { "id": "hardware", "label": "硬件 / 芯片", "desc": "芯片、树莓派、嵌入式、机器人、3D 打印、智能设备" },
+    { "id": "science", "label": "科学研究", "desc": "数学、物理、生物、天文等自然科学与学术论文" },
+    { "id": "product", "label": "产品 / 商业", "desc": "产品设计、创业、商业模式、行业分析、公司动态" },
+    { "id": "career", "label": "职业 / 成长", "desc": "求职面试、职场、学习方法、个人成长、工作效率" },
+    { "id": "design", "label": "设计 / 审美", "desc": "UI/UX、字体、配色、摄影、视觉与工业设计" },
+    { "id": "culture", "label": "历史 / 文化", "desc": "科技史、文化评论、写作、书籍、影视" },
+    { "id": "life", "label": "生活 / 健康", "desc": "健康、睡眠、运动、心理、生活方式" },
+    { "id": "internet", "label": "互联网生态", "desc": "平台经济、社交媒体、网络现象、数字生活" }
+  ],
+  "toolTypes": [
+    { "id": "desktop", "label": "桌面应用" },
+    { "id": "web", "label": "在线服务" },
+    { "id": "extension", "label": "浏览器扩展" },
+    { "id": "cli", "label": "命令行工具" },
+    { "id": "library", "label": "库 / 框架" },
+    { "id": "mobile", "label": "移动应用" },
+    { "id": "selfhosted", "label": "可自托管" }
+  ],
+  "quoteCats": [
+    { "id": "person", "label": "人物言论" },
+    { "id": "work", "label": "作品摘录" },
+    { "id": "net", "label": "网络言论" }
+  ]
+}

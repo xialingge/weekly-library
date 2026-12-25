@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { loadManifest } from '../lib/data'
 import { ensureSearchLoaded, facets, query, recordToEntry, searchState } from '../lib/search'
 import { GROUP_LABELS } from '../lib/types'
+import { topicLabel } from '../lib/taxonomy'
 import type { SearchRecord } from '../lib/types'
 import EntryCard from '../components/EntryCard.vue'
 
@@ -15,6 +16,14 @@ const fSource = ref(String(route.query.source || ''))
 const fGroup = ref(String(route.query.group || ''))
 const fYear = ref(String(route.query.year || ''))
 const fDomain = ref(String(route.query.domain || ''))
+// 标签多选(AND),query 形如 tags=ai,security
+const fTags = ref(String(route.query.tags || '').split(',').filter(Boolean))
+
+function toggleTag(id: string) {
+  const i = fTags.value.indexOf(id)
+  if (i === -1) fTags.value = [...fTags.value, id]
+  else fTags.value = fTags.value.filter((t) => t !== id)
+}
 
 const PAGE = 50
 const shown = ref(PAGE)
@@ -35,7 +44,7 @@ onMounted(async () => {
 })
 
 // URL 同步(可分享/可回退)
-watch([q, fSource, fGroup, fYear, fDomain], () => {
+watch([q, fSource, fGroup, fYear, fDomain, fTags], () => {
   router.replace({
     query: {
       ...(q.value ? { q: q.value } : {}),
@@ -43,6 +52,7 @@ watch([q, fSource, fGroup, fYear, fDomain], () => {
       ...(fGroup.value ? { group: fGroup.value } : {}),
       ...(fYear.value ? { year: fYear.value } : {}),
       ...(fDomain.value ? { domain: fDomain.value } : {}),
+      ...(fTags.value.length ? { tags: fTags.value.join(',') } : {}),
     },
   })
   run()
@@ -72,16 +82,23 @@ const result = computed(() => {
     group: fGroup.value || undefined,
     year: fYear.value || undefined,
     domain: fDomain.value || undefined,
+    tags: fTags.value.length ? fTags.value : undefined,
   })
   return { total, items: items.slice(0, shown.value) }
 })
 
-const facetList = computed(() => (searchState.loaded ? facets() : { domains: [], years: [] }))
+const facetList = computed(() => (searchState.loaded ? facets() : { domains: [], years: [], tags: [] }))
 const yearOptions = computed(() => facetList.value.years.slice(0, 30))
 const domainOptions = computed(() => {
   const selected = fDomain.value
   const top = facetList.value.domains.slice(0, 100)
   if (selected && !top.includes(selected)) top.unshift(selected)
+  return top
+})
+// 标签筛选行:按条目数排序取前 24,当前选中的即使不在前 24 也保留
+const tagOptions = computed(() => {
+  const top = (facetList.value.tags || []).slice(0, 24)
+  for (const t of fTags.value) if (!top.some((x) => x.id === t)) top.push({ id: t, count: 0 })
   return top
 })
 
@@ -119,6 +136,19 @@ const loadProgress = computed(() =>
     </select>
   </div>
 
+  <div v-if="tagOptions.length" class="tag-filter">
+    <button
+      v-for="t in tagOptions"
+      :key="t.id"
+      class="tag"
+      :class="{ 'tag-active': fTags.includes(t.id) }"
+      @click="toggleTag(t.id)"
+    >
+      {{ topicLabel(t.id) }}
+    </button>
+    <button v-if="fTags.length" class="tag tag-clear" @click="fTags = []">清除 ✕</button>
+  </div>
+
   <div v-if="searchState.loading" class="progress-box">
     正在加载检索索引 {{ searchState.progress.done }}/{{ searchState.progress.total }} 块…
     <div class="progress-track"><div class="progress-fill" :style="{ width: loadProgress + '%' }" /></div>
@@ -126,12 +156,12 @@ const loadProgress = computed(() =>
   <div v-else-if="searchState.error" class="empty">索引加载失败: {{ searchState.error }}(刷新可重试)</div>
 
   <template v-else>
-    <p class="result-line" v-if="q || fGroup || fYear || fDomain || fSource">
+    <p class="result-line" v-if="q || fGroup || fYear || fDomain || fSource || fTags.length">
       {{ q ? `“${q}” ` : '' }}共 {{ result.total.toLocaleString('zh-CN') }} 条结果
     </p>
 
     <div v-if="result.items.length === 0" class="empty">
-      {{ q || fGroup || fYear || fDomain || fSource ? '没有匹配的条目' : '输入关键字开始检索' }}
+      {{ q || fGroup || fYear || fDomain || fSource || fTags.length ? '没有匹配的条目' : '输入关键字开始检索' }}
     </div>
     <div class="grid">
       <EntryCard

@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ensureSearchLoaded, facets, query, recordToEntry, searchState } from '../lib/search'
-import type { SearchRecord } from '../lib/types'
+import { loadStats } from '../lib/data'
+import type { SearchRecord, Stats } from '../lib/types'
 import EntryCard from '../components/EntryCard.vue'
 
 const q = ref('')
 const fYear = ref('')
+const fType = ref('')
 const fDomain = ref('')
 const PAGE = 60
 const shown = ref(PAGE)
+const stats = ref<Stats | null>(null)
 
 onMounted(() => {
   if (!searchState.loaded && !searchState.loading) ensureSearchLoaded().catch(() => {})
+  loadStats().then((s) => (stats.value = s)).catch(() => {})
 })
 
 const result = computed(() => {
@@ -20,11 +24,12 @@ const result = computed(() => {
     group: 'tool',
     year: fYear.value || undefined,
     domain: fDomain.value || undefined,
+    toolType: fType.value || undefined,
   })
   return { total, items: items.slice(0, shown.value) }
 })
 
-const facetList = computed(() => (searchState.loaded ? facets() : { domains: [], years: [] }))
+const facetList = computed(() => (searchState.loaded ? facets() : { domains: [], years: [], tags: [] }))
 const yearOptions = computed(() => facetList.value.years.slice(0, 30))
 const domainOptions = computed(() => facetList.value.domains.slice(0, 100))
 
@@ -39,6 +44,10 @@ const loadProgress = computed(() =>
 
   <div class="filter-bar">
     <input v-model="q" type="search" placeholder="在工具中搜索…" />
+    <select v-model="fType">
+      <option value="">全部类型</option>
+      <option v-for="t in stats?.toolTypes || []" :key="t.id" :value="t.id">{{ t.label }}({{ t.count }})</option>
+    </select>
     <select v-model="fYear">
       <option value="">全部年份</option>
       <option v-for="y in yearOptions" :key="y" :value="y">{{ y === 'unknown' ? '未知' : y }}</option>

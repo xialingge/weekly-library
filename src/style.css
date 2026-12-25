@@ -263,6 +263,47 @@ a.chip:hover {
   border-color: var(--accent);
 }
 
+/* ---- 标签 ---- */
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--accent-weak);
+  border: 1px solid transparent;
+  padding: 1px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: default;
+  font-family: inherit;
+}
+
+button.tag {
+  cursor: pointer;
+}
+
+.tag-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.tag-clear {
+  background: transparent;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+}
+
+.tag-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 16px;
+}
+
 /* ---- 筛选栏 ---- */
 .filter-bar {
   display: flex;

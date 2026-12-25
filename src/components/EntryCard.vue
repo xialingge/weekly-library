@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { Entry } from '../lib/types'
 import { GROUP_LABELS } from '../lib/types'
+import { topicLabel, toolTypeLabel, qcLabel } from '../lib/taxonomy'
 
 export interface CardMeta {
   sourceId: string
@@ -47,6 +48,12 @@ const issueRoute = computed(() =>
     </h3>
 
     <p v-if="entry.summary && !isQuote" class="card-summary">{{ entry.summary }}</p>
+
+    <div v-if="entry.tags?.length || entry.toolType || entry.quoteCat" class="tag-row">
+      <span v-if="entry.toolType" class="tag tag-type">{{ toolTypeLabel(entry.toolType) }}</span>
+      <span v-if="entry.quoteCat" class="tag tag-type">{{ qcLabel(entry.quoteCat) }}</span>
+      <span v-for="t in entry.tags?.slice(0, 4)" :key="t" class="tag">{{ topicLabel(t) }}</span>
+    </div>
 
     <div class="card-meta">
       <span v-if="meta" class="chip">{{ groupLabel }}</span>

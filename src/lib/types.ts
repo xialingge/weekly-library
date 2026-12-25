@@ -13,6 +13,10 @@ export interface Entry {
   text?: string | null
   sourceTitle?: string | null
   sourceUrl?: string | null
+  // LLM 标注(enrich-llm.mjs 产物)
+  tags?: string[]
+  toolType?: string
+  quoteCat?: string
 }
 
 export interface Section {
@@ -86,6 +90,9 @@ export interface SearchRecord {
   m: string | null
   img?: string
   src: string
+  tg?: string[]
+  tt?: string
+  qc?: string
 }
 
 export interface Stats {
@@ -103,6 +110,10 @@ export interface Stats {
   topDomains: { domain: string; count: number }[]
   categories: { group: string; name: string; count: number }[]
   perYear: { year: number | string; issues: number; entries: number }[]
+  // LLM 标注分布(id + label 由 tags.json 体系映射)
+  tags?: { id: string; label: string; count: number }[]
+  toolTypes?: { id: string; label: string; count: number }[]
+  quoteCats?: { id: string; label: string; count: number }[]
 }
 
 /** 栏目组 → 显示名 */

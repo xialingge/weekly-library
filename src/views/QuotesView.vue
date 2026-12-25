@@ -1,21 +1,29 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ensureSearchLoaded, facets, query, recordToEntry, searchState } from '../lib/search'
-import type { SearchRecord } from '../lib/types'
+import { loadStats } from '../lib/data'
+import type { SearchRecord, Stats } from '../lib/types'
 import EntryCard from '../components/EntryCard.vue'
 
 const q = ref('')
 const fYear = ref('')
+const fCat = ref('')
 const PAGE = 60
 const shown = ref(PAGE)
+const stats = ref<Stats | null>(null)
 
 onMounted(() => {
   if (!searchState.loaded && !searchState.loading) ensureSearchLoaded().catch(() => {})
+  loadStats().then((s) => (stats.value = s)).catch(() => {})
 })
 
 const result = computed(() => {
   if (!searchState.loaded) return { total: 0, items: [] as SearchRecord[] }
-  const { total, items } = query(q.value, { group: 'quote', year: fYear.value || undefined })
+  const { total, items } = query(q.value, {
+    group: 'quote',
+    year: fYear.value || undefined,
+    qc: fCat.value || undefined,
+  })
   return { total, items: items.slice(0, shown.value) }
 })
 
@@ -33,6 +41,10 @@ const loadProgress = computed(() =>
 
   <div class="filter-bar">
     <input v-model="q" type="search" placeholder="在金句中搜索…" />
+    <select v-model="fCat">
+      <option value="">全部归属</option>
+      <option v-for="c in stats?.quoteCats || []" :key="c.id" :value="c.id">{{ c.label }}({{ c.count }})</option>
+    </select>
     <select v-model="fYear">
       <option value="">全部年份</option>
       <option v-for="y in yearOptions" :key="y" :value="y">{{ y === 'unknown' ? '未知' : y }}</option>

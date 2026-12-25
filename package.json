@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "node scripts/preview.mjs",
     "build:data": "node scripts/build-data.mjs",
+    "tag": "node scripts/enrich-llm.mjs",
     "build:index": "node scripts/build-search-index.mjs"
   },
   "dependencies": {

@@ -34,6 +34,13 @@ jobs:
       - name: 抓取上游周刊并解析(增量)
         run: node scripts/build-data.mjs
 
+      - name: LLM 标注新增条目(未配置 secrets 时自动跳过)
+        run: node scripts/enrich-llm.mjs
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+
       - name: 构建检索索引与统计
         run: node scripts/build-search-index.mjs
 

@@ -5,7 +5,8 @@
 ## 功能
 
 - **全文检索**:17,000+ 条目客户端搜索,支持空格分隔多关键字,`/` 快捷键直达
-- **多维筛选**:来源 × 栏目(工具/文章/言论…)× 年份 × 外链域名
+- **多维筛选**:来源 × 栏目(工具/文章/言论…)× 年份 × 外链域名 × 主题标签
+- **LLM 标注**:按 `tags.json` 体系为每条条目标注主题标签、工具类型、金句归属(可选,需配 API key)
 - **分类浏览**:按期浏览、工具库、金句集、统计图表
 - **自动更新**:GitHub Actions 每周五定时抓取上游新期,增量解析并提交,自动重新发布
 - **易于扩展**:`sources.json` 声明式添加新源(GitHub 仓库型周刊 / RSS)
@@ -76,12 +77,34 @@ npm run preview      # 以 GitHub Pages 同款子路径预览 http://localhost:4
 
 改完配置后运行 `npm run build:data && npm run build:index && npm run build`,提交推送即可(线上由 Actions 自动做同样的事)。
 
+## LLM 标注(可选,推荐)
+
+上游 markdown 没有主题标签,本工具用 LLM 按 `tags.json` 定义的体系为每条条目标注:主题标签(0-4 个)、工具类型(仅工具)、金句归属(仅言论,人物/作品/网络言论)。
+
+**标签体系**在 `tags.json` 里,增删改分类无需动代码;改完体系后跑 `node scripts/enrich-llm.mjs --fresh` 全量重标。
+
+**本地标注**:
+
+```bash
+cp llm.example.json llm.json   # 填入 baseUrl / apiKey / model(任何 OpenAI 兼容接口:智谱、DeepSeek、OpenAI…)
+npm run tag                    # 即 node scripts/enrich-llm.mjs,断点续跑,可随时中断重跑
+```
+
+**CI 自动标注**:仓库 Settings → Secrets and variables → Actions 添加三个 secrets:`LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL`。之后每周的定时更新会自动标注新期条目;未配置时流水线照常运行,只是没有标签。
+
+**成本**:批量合并标注(每批约 40 条),全量 1.7 万条约 400+ 次请求、百万 token 级输入;用各家免费/低价 flash 档模型,一次性成本通常在几元以内,之后每周只标新增的几十条。
+
+**标注质量自检**:跑完 `npm run build:index` 后看统计页「主题标签分布」,或抽查几个高频标签的条目;不满意就调整 `tags.json` 的描述措辞再 `--fresh` 重标。
+
 ## 项目结构
 
 ```
 sources.json            订阅源配置(扩展入口)
+tags.json               标签体系(主题标签/工具类型/金句归属)
+llm.example.json        LLM 标注配置模板(复制为 llm.json,已 gitignore)
 scripts/
   build-data.mjs        管道入口:逐源抓取解析(增量,只抓新期)
+  enrich-llm.mjs        LLM 标注:按 tags.json 体系打标签(断点续跑)
   build-search-index.mjs  生成按年分块的检索索引 + stats.json
   preview.mjs           本地预览服务器(模拟 Pages 子路径)
   sources/
@@ -91,7 +114,7 @@ scripts/
     rss.mjs             RSS/Atom 适配器
 src/                    Vue 3 前端(搜索/浏览/工具库/金句/统计)
 data/                   生成的结构化数据(提交回仓库,clone 即得全量)
-.github/workflows/      update-data.yml(每周更新+发布) / deploy-site.yml(改代码时发布)
+.github/workflows/      update-data.yml(每周更新+标注+发布) / deploy-site.yml(改代码时发布)
 ```
 
 ## 设计说明
@@ -109,6 +132,8 @@ data/                   生成的结构化数据(提交回仓库,clone 即得全
 | `npm run build:data` | 抓取解析上游(增量) |
 | `npm run build:data -- --full` | 全量重建 |
 | `npm run build:data -- --limit 5 --out data-test` | 小样测试 |
+| `npm run tag` | LLM 标注(增量,断点续跑) |
+| `npm run tag -- --fresh` | 按当前 tags.json 体系全量重标 |
 | `npm run build:index` | 重建检索索引与统计 |
 | `npm run dev` | 前端开发服务 |
 | `npm run build` | 构建静态站点到 dist/ |

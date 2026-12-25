@@ -2,7 +2,7 @@
 // 检索索引与统计构建器:扫描 data/ 下全部源的期 JSON,产出:
 //   data/search/{sourceId}/{year}.json  按年分块的检索条目(短 key 压缩体积)
 //   data/search/index.json              分块清单(前端先拉它再并行拉块)
-//   data/stats.json                     预计算统计(首页横幅/统计页直接渲染)
+//   data/stats.json                     预计算统计(首页横幅/统计页直接渲染,含标签体系与计数)
 // 用法: node scripts/build-search-index.mjs [--out data]
 
 import fs from 'node:fs/promises'
@@ -12,7 +12,15 @@ const args = process.argv.slice(2)
 const outIdx = args.indexOf('--out')
 const dataDir = path.resolve(outIdx !== -1 ? args[outIdx + 1] : 'data')
 
-// 检索记录短 key:sid 源id / i 期号 / d 日期 / y 年 / g 栏目组 / c 栏目名 / t 标题 / u 链接 / dom 域名 / m 摘要 / img 图 / src 源名
+// 标签体系(LLM 标注产物为 id,前端经 stats 里的 label 映射展示)
+let taxonomy = { topics: [], toolTypes: [], quoteCats: [] }
+try {
+  taxonomy = JSON.parse(await fs.readFile(new URL('../tags.json', import.meta.url), 'utf8'))
+} catch {
+  /* 无标签体系时字段为空 */
+}
+
+// 检索记录短 key:sid 源id / i 期号 / d 日期 / y 年 / g 栏目组 / c 栏目名 / t 标题 / u 链接 / dom 域名 / m 摘要 / img 图 / src 源名 / tg 标签 / tt 工具类型 / qc 金句归属
 function toRecord(entry, sec, issue, sourceName) {
   const text = entry.text || entry.summary || ''
   return {
@@ -29,6 +37,9 @@ function toRecord(entry, sec, issue, sourceName) {
     m: text.slice(0, 400),
     img: entry.image || undefined,
     src: sourceName,
+    tg: entry.tags?.length ? entry.tags : undefined,
+    tt: entry.toolType || undefined,
+    qc: entry.quoteCat || undefined,
   }
 }
 
@@ -51,6 +62,9 @@ const stats = {
 
 const domainCount = new Map()
 const catCount = new Map()
+const tagCount = new Map()
+const toolTypeCount = new Map()
+const qcCount = new Map()
 const yearMap = new Map() // year -> {year, issues:Set, entries}
 
 for (const dirEnt of sourceDirs) {
@@ -94,6 +108,9 @@ for (const dirEnt of sourceDirs) {
         if (rec.dom) domainCount.set(rec.dom, (domainCount.get(rec.dom) || 0) + 1)
         const ck = `${rec.g}|${rec.c}`
         catCount.set(ck, (catCount.get(ck) || 0) + 1)
+        for (const t of rec.tg || []) tagCount.set(t, (tagCount.get(t) || 0) + 1)
+        if (rec.tt) toolTypeCount.set(rec.tt, (toolTypeCount.get(rec.tt) || 0) + 1)
+        if (rec.qc) qcCount.set(rec.qc, (qcCount.get(rec.qc) || 0) + 1)
         if (!yearMap.has(y)) yearMap.set(y, { year: y, issues: new Set(), entries: 0 })
         yearMap.get(y).issues.add(issue.number)
         yearMap.get(y).entries++
@@ -135,6 +152,17 @@ stats.topDomains = [...domainCount.entries()]
   .sort((a, b) => b[1] - a[1])
   .slice(0, 20)
   .map(([domain, count]) => ({ domain, count }))
+
+// 标签/工具类型/金句归属分布(id + 前端展示 label + 计数)
+function labeledCounts(countMap, defs) {
+  const labelOf = new Map((defs || []).map((d) => [d.id, d.label]))
+  return [...countMap.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, count]) => ({ id, label: labelOf.get(id) || id, count }))
+}
+stats.tags = labeledCounts(tagCount, taxonomy.topics)
+stats.toolTypes = labeledCounts(toolTypeCount, taxonomy.toolTypes)
+stats.quoteCats = labeledCounts(qcCount, taxonomy.quoteCats)
 stats.categories = [...catCount.entries()]
   .sort((a, b) => b[1] - a[1])
   .map(([k, count]) => {

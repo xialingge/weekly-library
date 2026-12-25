@@ -2,11 +2,13 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { loadStats } from './lib/data'
+import { initTaxonomy } from './lib/taxonomy'
 
 const router = useRouter()
 const updated = ref('')
 
 onMounted(async () => {
+  initTaxonomy() // 标签体系 id→label 映射,失败时回退显示 id
   // '/' 键全局跳到搜索页
   const onKey = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement

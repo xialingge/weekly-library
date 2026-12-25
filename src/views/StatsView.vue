@@ -44,6 +44,24 @@ function barWidth(count: number, list: { count: number }[]) {
       </div>
     </div>
 
+    <div v-if="stats.tags?.length" class="panel">
+      <h3>主题标签分布(LLM 标注)</h3>
+      <div v-for="t in stats.tags.slice(0, 15)" :key="t.id" class="bar-row">
+        <span class="label">{{ t.label }}</span>
+        <div class="track"><div class="fill" :style="{ width: barWidth(t.count, stats.tags!) + '%' }" /></div>
+        <span class="num">{{ fmt(t.count) }}</span>
+      </div>
+    </div>
+
+    <div v-if="stats.toolTypes?.length" class="panel">
+      <h3>工具类型分布</h3>
+      <div v-for="t in stats.toolTypes" :key="t.id" class="bar-row">
+        <span class="label">{{ t.label }}</span>
+        <div class="track"><div class="fill" :style="{ width: barWidth(t.count, stats.toolTypes!) + '%' }" /></div>
+        <span class="num">{{ fmt(t.count) }}</span>
+      </div>
+    </div>
+
     <div class="panel">
       <h3>栏目分布</h3>
       <div v-for="c in stats.categories.slice(0, 15)" :key="c.group + c.name" class="bar-row">

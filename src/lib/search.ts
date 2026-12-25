@@ -10,6 +10,9 @@ export interface Filters {
   group?: string
   year?: string // 'unknown' 表示无年份
   domain?: string
+  tags?: string[] // 主题标签,多选 AND
+  toolType?: string // 工具类型(仅工具条目)
+  qc?: string // 金句归属(仅言论条目)
 }
 
 export interface SearchState {
@@ -92,6 +95,9 @@ export function query(q: string, filters: Filters, limit = Infinity): QueryResul
     if (filters.year && String(rec.y ?? 'unknown') !== filters.year) continue
     if (filters.domain && rec.dom !== filters.domain) continue
     if (filters.source && rec.sid !== filters.source) continue
+    if (filters.tags?.length && !(rec.tg && filters.tags.every((t) => rec.tg!.includes(t)))) continue
+    if (filters.toolType && rec.tt !== filters.toolType) continue
+    if (filters.qc && rec.qc !== filters.qc) continue
     if (terms.length && !matchRecord(rec, terms)) continue
     const lowerQ = terms.join(' ')
     const titleHit = terms.some((t) => (rec.t || '').toLowerCase().includes(t))
@@ -130,22 +136,28 @@ export function recordToEntry(rec: SearchRecord): Entry {
     text: isQuote ? rec.m : null,
     sourceTitle: null,
     sourceUrl: null,
+    tags: rec.tg,
+    toolType: rec.tt,
+    quoteCat: rec.qc,
   }
 }
 
-let facetsCache: { domains: string[]; years: string[] } | null = null
-/** 可选筛面:域名与年份列表(加载完成后计算一次) */
-export function facets(): { domains: string[]; years: string[] } {
+let facetsCache: { domains: string[]; years: string[]; tags: { id: string; count: number }[] } | null = null
+/** 可选筛面:域名/年份/标签(加载完成后计算一次) */
+export function facets() {
   if (facetsCache) return facetsCache
   const domains = new Map<string, number>()
   const years = new Set<string>()
+  const tags = new Map<string, number>()
   for (const rec of searchState.records) {
     if (rec.dom) domains.set(rec.dom, (domains.get(rec.dom) || 0) + 1)
     years.add(String(rec.y ?? 'unknown'))
+    for (const t of rec.tg || []) tags.set(t, (tags.get(t) || 0) + 1)
   }
   facetsCache = {
     domains: [...domains.entries()].sort((a, b) => b[1] - a[1]).map(([d]) => d),
     years: [...years].sort((a, b) => (a === 'unknown' ? 1 : b === 'unknown' ? -1 : b.localeCompare(a))),
+    tags: [...tags.entries()].sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, count })),
   }
   return facetsCache
 }
