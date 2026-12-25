@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.cache/
+data-test/
+preview-root/
+.zcode/
+*.log

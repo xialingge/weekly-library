@@ -1,0 +1,26 @@
+{
+  "name": "zhoukan",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "周刊信息提取与检索工具:抓取上游周刊 → 结构化数据 → 纯静态检索站",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "node scripts/preview.mjs",
+    "build:data": "node scripts/build-data.mjs",
+    "build:index": "node scripts/build-search-index.mjs"
+  },
+  "dependencies": {
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

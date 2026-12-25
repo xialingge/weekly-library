@@ -1,0 +1,17 @@
+{
+  "$comment": "订阅源配置。新增源:复制一个条目改配置即可。type 支持 github-md(周刊以 markdown 存于 GitHub 仓库)与 rss;parser 支持 ruanyf(阮一峰周刊专属规则)与 generic(通用 ## 栏目 + 列表条目格式)。",
+  "sources": [
+    {
+      "id": "ruanyf-weekly",
+      "name": "科技爱好者周刊",
+      "type": "github-md",
+      "repo": "ruanyf/weekly",
+      "ref": "master",
+      "dir": "docs",
+      "include": "^issue-\\d+\\.md$",
+      "parser": "ruanyf",
+      "originalBase": "https://github.com/ruanyf/weekly/blob/master",
+      "homepage": "https://www.ruanyifeng.com/blog/"
+    }
+  ]
+}
