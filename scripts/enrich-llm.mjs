@@ -41,6 +41,7 @@ const baseUrl = (fileCfg.baseUrl || process.env.LLM_BASE_URL || 'https://api.ope
 const model = fileCfg.model || process.env.LLM_MODEL || ''
 const batchSize = fileCfg.batchSize || 40
 const concurrency = fileCfg.concurrency || 3
+const batchDelayMs = fileCfg.batchDelayMs ?? 1500 // 每个工作线程批间等待,平滑速率防限流
 
 if (!apiKey || !model) {
   console.log('未配置 LLM(需要 llm.json 或环境变量 LLM_API_KEY/LLM_MODEL),跳过标注。')
@@ -154,9 +155,17 @@ async function annotate(batch, attempt = 1) {
     }),
   })
   if (res.status === 429 || res.status >= 500) {
-    if (attempt >= 4) throw new Error(`HTTP ${res.status},重试耗尽`)
-    const wait = attempt * 4000
-    console.warn(`  HTTP ${res.status},${wait}ms 后第 ${attempt + 1} 次重试(本批 ${batch.length} 条)`)
+    const bodyText = await res.text().catch(() => '')
+    // 配额耗尽类 429(套餐/积分用尽)等待无意义,快速失败并带上服务端说明
+    if (/用量上限|配额|套餐|积分|quota|credit|balance/i.test(bodyText)) {
+      const msg = bodyText.match(/"message":"([^"]+)"/)?.[1] || '配额耗尽'
+      throw new Error(`配额不足,需充值/换 key: ${msg}`)
+    }
+    if (attempt >= 6) throw new Error(`HTTP ${res.status},重试耗尽 ${bodyText.slice(0, 120)}`)
+    // 优先按服务端 Retry-After 等待,否则指数退避:10s/30s/60s/120s/300s
+    const retryAfter = parseInt(res.headers.get('retry-after') || '', 10)
+    const wait = retryAfter > 0 ? retryAfter * 1000 : [0, 10000, 30000, 60000, 120000, 300000][attempt]
+    console.warn(`  HTTP ${res.status},${Math.round(wait / 1000)}s 后第 ${attempt + 1}/6 次重试(本批 ${batch.length} 条)`)
     await new Promise((r) => setTimeout(r, wait))
     return annotate(batch, attempt + 1)
   }
@@ -206,6 +215,8 @@ async function worker() {
       failed++
       console.warn(`  批次失败(${batch.length} 条,可重跑续标): ${err.message}`)
     }
+    // 批间节流,平滑请求速率(cfg.batchDelayMs 可调)
+    await new Promise((r) => setTimeout(r, batchDelayMs))
     batchDone++
     done += batch.length
     if (batchDone % 10 === 0 || batchDone === totalBatches) {
@@ -215,7 +226,7 @@ async function worker() {
   }
 }
 
-console.log(`模型 ${model} @ ${baseUrl},批大小 ${batchSize},并发 ${concurrency}`)
+console.log(`模型 ${model} @ ${baseUrl},批大小 ${batchSize},并发 ${concurrency},批间隔 ${batchDelayMs}ms`)
 await Promise.all(Array.from({ length: concurrency }, worker))
 await flushDirty()
 console.log(`标注完成: 处理 ${done} 条,失败批次 ${failed}(约 ${failed * batchSize} 条未标注)`)
