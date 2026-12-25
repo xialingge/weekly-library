@@ -35,13 +35,16 @@ const fmt = (n: number) => n.toLocaleString('zh-CN')
 
   <template v-else-if="stats">
     <section class="hero">
-      <h1 class="hero-title">周刊汇</h1>
+      <span class="hero-badge">科技周刊 · 结构化索引</span>
+      <h1 class="hero-title">把每周看到的<em>好内容</em><br />变成随取随查的知识库</h1>
       <p class="hero-sub">
-        对订阅的科技周刊做结构化整合 —— 找回那条"记得看过,却忘了在哪"的内容。支持全文检索、
+        对订阅的科技周刊做结构化整合 —— 找回那条「记得看过,却忘了在哪」的内容:全文检索、
         标签筛选、工具库与金句集。
       </p>
       <form class="hero-search" @submit.prevent="goSearch">
-        <input v-model="q" type="search" placeholder="搜索工具、文章、金句…(如:RSS 部署)" />
+        <div class="search-field">
+          <input v-model="q" type="search" placeholder="搜索工具、文章、金句…(如:RSS 部署)" />
+        </div>
         <button type="submit">搜索</button>
       </form>
       <div class="hero-stats">

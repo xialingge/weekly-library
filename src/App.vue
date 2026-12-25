@@ -6,8 +6,22 @@ import { initTaxonomy } from './lib/taxonomy'
 
 const router = useRouter()
 const updated = ref('')
+const theme = ref<'dark' | 'light'>(
+  localStorage.getItem('zhoukan-theme') === 'light' ? 'light' : 'dark'
+)
+
+function applyTheme() {
+  document.documentElement.dataset.theme = theme.value
+  localStorage.setItem('zhoukan-theme', theme.value)
+}
+
+function toggleTheme() {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark'
+  applyTheme()
+}
 
 onMounted(async () => {
+  applyTheme()
   initTaxonomy() // 标签体系 id→label 映射,失败时回退显示 id
   // '/' 键全局跳到搜索页
   const onKey = (e: KeyboardEvent) => {
@@ -41,7 +55,16 @@ onMounted(async () => {
         <RouterLink :to="{ name: 'quotes' }">金句</RouterLink>
         <RouterLink :to="{ name: 'stats' }">统计</RouterLink>
       </nav>
-      <span class="kbd-hint"><kbd>/</kbd> 快速搜索</span>
+      <span class="header-right">
+        <span class="kbd-hint"><kbd>/</kbd> 快速搜索</span>
+        <button
+          class="theme-toggle"
+          :title="theme === 'dark' ? '切换到浅色' : '切换到深色'"
+          @click="toggleTheme"
+        >
+          {{ theme === 'dark' ? '☀' : '☾' }}
+        </button>
+      </span>
     </div>
   </header>
 
