@@ -87,6 +87,9 @@ const result = computed(() => {
   return { total, items: items.slice(0, shown.value) }
 })
 
+// 结果卡片的关键词高亮
+const activeTerms = computed(() => q.value.trim().toLowerCase().split(/\s+/).filter((t) => t.length > 0))
+
 const facetList = computed(() => (searchState.loaded ? facets() : { domains: [], years: [], tags: [] }))
 const yearOptions = computed(() => facetList.value.years.slice(0, 30))
 const domainOptions = computed(() => {
@@ -168,6 +171,7 @@ const loadProgress = computed(() =>
         v-for="{ rec } in result.items"
         :key="rec.id"
         :entry="recordToEntry(rec)"
+        :highlight="activeTerms"
         :meta="{ sourceId: rec.sid, sourceName: rec.src, issue: rec.i, date: rec.d, group: rec.g, category: rec.c }"
       />
     </div>

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { Entry } from '../lib/types'
 import { GROUP_LABELS } from '../lib/types'
 import { topicLabel, toolTypeLabel, qcLabel } from '../lib/taxonomy'
+import { splitHighlight } from '../lib/format'
 
 export interface CardMeta {
   sourceId: string
@@ -17,14 +18,18 @@ const props = defineProps<{
   entry: Entry
   meta?: CardMeta
   showImage?: boolean
+  highlight?: string[]
 }>()
 
 const imgFailed = ref(false)
 const isQuote = computed(() => props.meta?.group === 'quote' || !!props.entry.text)
 const groupLabel = computed(() => (props.meta ? GROUP_LABELS[props.meta.group] || props.meta.category : ''))
+const groupClass = computed(() => (props.meta ? `cat-${props.meta.group}` : ''))
 const issueRoute = computed(() =>
   props.meta ? { name: 'issue', params: { id: props.meta.sourceId, n: props.meta.issue } } : {}
 )
+const titleParts = computed(() => splitHighlight(props.entry.title, props.highlight))
+const summaryParts = computed(() => splitHighlight(props.entry.summary, props.highlight))
 </script>
 
 <template>
@@ -43,11 +48,23 @@ const issueRoute = computed(() =>
     </template>
 
     <h3 v-if="!(isQuote && entry.text)" class="card-title">
-      <a v-if="entry.url" :href="entry.url" target="_blank" rel="noopener">{{ entry.title || entry.url }}</a>
-      <span v-else>{{ entry.title || '(未命名条目)' }}</span>
+      <template v-if="entry.url">
+        <a :href="entry.url" target="_blank" rel="noopener">
+          <template v-if="titleParts.length > 1 || highlight?.length"
+            ><span v-for="(p, i) in titleParts" :key="i" :class="{ hl: p.hit }">{{ p.s }}</span></template
+          >
+          <template v-else>{{ entry.title || entry.url }}</template>
+        </a>
+      </template>
+      <template v-else>
+        <span v-for="(p, i) in titleParts" :key="i" :class="{ hl: p.hit }">{{ p.s }}</span>
+        <span v-if="!titleParts.length">(未命名条目)</span>
+      </template>
     </h3>
 
-    <p v-if="entry.summary && !isQuote" class="card-summary">{{ entry.summary }}</p>
+    <p v-if="entry.summary && !isQuote" class="card-summary">
+      <span v-for="(p, i) in summaryParts" :key="i" :class="{ hl: p.hit }">{{ p.s }}</span>
+    </p>
 
     <div v-if="entry.tags?.length || entry.toolType || entry.quoteCat" class="tag-row">
       <span v-if="entry.toolType" class="tag tag-type">{{ toolTypeLabel(entry.toolType) }}</span>
@@ -56,7 +73,7 @@ const issueRoute = computed(() =>
     </div>
 
     <div class="card-meta">
-      <span v-if="meta" class="chip">{{ groupLabel }}</span>
+      <span v-if="meta" class="chip" :class="groupClass">{{ groupLabel }}</span>
       <RouterLink v-if="meta" class="chip" :to="issueRoute">第 {{ meta.issue }} 期</RouterLink>
       <span v-if="meta?.date" class="chip">{{ meta.date.slice(0, 7) }}</span>
       <span v-if="entry.domain" class="chip">{{ entry.domain }}</span>

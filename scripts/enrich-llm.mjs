@@ -91,7 +91,7 @@ for (const it of issues) {
   }
 }
 const targets = limit ? pending.slice(0, limit) : pending
-console.log(`共 ${issues.length} 个文件,待标注 ${targets.length} 条(已标注 ${pending.length - targets.length} 条)`)
+console.log(`待标注 ${pending.length} 条,本次处理 ${targets.length} 条${limit ? '(--limit 截断)' : ''}`)
 if (!targets.length) process.exit(0)
 
 // 2. 批量请求
@@ -129,7 +129,11 @@ for (const it of issues) {
 }
 
 function extractJson(text) {
-  const cleaned = text.replace(/```(?:json)?/gi, '').trim()
+  // 推理模型(MiniMax M 系/DeepSeek R1 等)可能在正文前输出思考块,先剥离
+  const cleaned = text
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/```(?:json)?/gi, '')
+    .trim()
   const start = cleaned.indexOf('{')
   const end = cleaned.lastIndexOf('}')
   if (start === -1 || end === -1) throw new Error('响应中无 JSON 对象')
