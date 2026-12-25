@@ -64,7 +64,23 @@ npm run preview      # 以 GitHub Pages 同款子路径预览 http://localhost:4
 
 `generic` 解析器支持常见形态:`## 栏目标题` + `- [标题](链接)` 列表项(也兼容 `1、`/`1.` 编号),列表项后的段落作说明文字。上游格式特殊时,可在 `scripts/sources/` 仿照 `ruanyf-weekly.mjs` 写专属解析器并在 `github-md.mjs` 的 `PARSERS` 注册。
 
-**B. RSS/Atom 型**(博主的周刊是博客 RSS):
+**B. site 型**(Hexo/Hugo 等静态博客上的周刊,实测于 Hexo + Stellar 主题):
+
+```jsonc
+{
+  "id": "some-blog-weekly",
+  "name": "某人的周刊",
+  "type": "site",
+  "origin": "https://example.com",       // 站点根地址
+  "searchJson": "/search.json",          // Hexo 本地搜索清单(全量文章,含正文与锚点)
+  "include": "^/weekly/\\d+/?$",         // 周刊文章的路径过滤(正则)
+  "homepage": "https://example.com/archives/"
+}
+```
+
+适配器用 search.json 做全量清单(比 RSS 完整,RSS 通常只有最近 20 篇),用文内标题锚点把正文切成条目,日期从每篇文章页的 `article:published_time` meta 提取。非 Hexo 博客若无 search.json,需仿照 `scripts/sources/site.mjs` 扩展数据源。
+
+**C. RSS/Atom 型**(通用兜底):
 
 ```jsonc
 {
@@ -111,6 +127,7 @@ scripts/
     github-md.mjs       GitHub 仓库型适配器(含 git 首提日期提取)
     ruanyf-weekly.mjs   阮一峰周刊专属解析器
     generic-md.mjs      通用 markdown 周刊解析器
+    site.mjs            静态博客型适配器(search.json 清单 + 锚点切分)
     rss.mjs             RSS/Atom 适配器
 src/                    Vue 3 前端(搜索/浏览/工具库/金句/统计)
 data/                   生成的结构化数据(提交回仓库,clone 即得全量)

@@ -10,6 +10,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { runGithubMd } from './sources/github-md.mjs'
 import { runRss } from './sources/rss.mjs'
+import { runSite } from './sources/site.mjs'
 
 const args = process.argv.slice(2)
 function argOf(name, defaultValue = null) {
@@ -29,7 +30,7 @@ const log = {
   warn: (...a) => console.warn('⚠ ', ...a),
 }
 
-const RUNNERS = { 'github-md': runGithubMd, rss: runRss }
+const RUNNERS = { 'github-md': runGithubMd, rss: runRss, site: runSite }
 
 const config = JSON.parse(await fs.readFile(new URL('../sources.json', import.meta.url), 'utf8'))
 const sources = config.sources.filter((s) => !only || s.id === only)

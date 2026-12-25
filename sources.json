@@ -12,6 +12,15 @@
       "parser": "ruanyf",
       "originalBase": "https://github.com/ruanyf/weekly/blob/master",
       "homepage": "https://www.ruanyifeng.com/blog/"
+    },
+    {
+      "id": "wmyskxz-weekly",
+      "name": "代码之外周刊",
+      "type": "site",
+      "origin": "https://wmyskxz.cn",
+      "searchJson": "/search.json",
+      "include": "^/weekly/\\d+/?$",
+      "homepage": "https://wmyskxz.cn/archives/"
     }
   ]
 }
