@@ -4,9 +4,9 @@ function escapeRegex(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-export function splitHighlight(text: string | null, terms: string[]): { s: string; hit: boolean }[] {
+export function splitHighlight(text: string | null, terms?: string[]): { s: string; hit: boolean }[] {
   if (!text) return []
-  const valid = [...new Set(terms.map((t) => t.trim()).filter((t) => t.length > 0))]
+  const valid = [...new Set((terms || []).map((t) => t.trim()).filter((t) => t.length > 0))]
   if (!valid.length) return [{ s: text, hit: false }]
   try {
     const re = new RegExp(`(${valid.map(escapeRegex).join('|')})`, 'gi')
