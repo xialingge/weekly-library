@@ -156,7 +156,16 @@ async function annotate(batch, attempt = 1) {
   })
   if (res.status === 429 || res.status >= 500) {
     const bodyText = await res.text().catch(() => '')
-    // 配额耗尽类 429(套餐/积分用尽)等待无意义,快速失败并带上服务端说明
+    // 2062"速率限制"为滚动窗口限流,走正常退避重试,等待后通常可恢复
+    if (/速率限制/i.test(bodyText)) {
+      if (attempt >= 6) throw new Error(`HTTP ${res.status} 速率限制,重试耗尽 ${bodyText.slice(0, 100)}`)
+      const retryAfter = parseInt(res.headers.get('retry-after') || '', 10)
+      const wait = retryAfter > 0 ? retryAfter * 1000 : [0, 15000, 45000, 90000, 180000, 300000][attempt]
+      console.warn(`  HTTP ${res.status} 速率限制,${Math.round(wait / 1000)}s 后第 ${attempt + 1}/6 次重试`)
+      await new Promise((r) => setTimeout(r, wait))
+      return annotate(batch, attempt + 1)
+    }
+    // 配额耗尽类(2056 用量上限/积分/套餐)等待无意义,快速失败并带上服务端说明
     if (/用量上限|配额|套餐|积分|quota|credit|balance/i.test(bodyText)) {
       const msg = bodyText.match(/"message":"([^"]+)"/)?.[1] || '配额耗尽'
       throw new Error(`配额不足,需充值/换 key: ${msg}`)
