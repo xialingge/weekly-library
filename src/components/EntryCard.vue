@@ -14,12 +14,17 @@ export interface CardMeta {
   category: string
 }
 
-const props = defineProps<{
-  entry: Entry
-  meta?: CardMeta
-  showImage?: boolean
-  highlight?: string[]
-}>()
+// 注意:showImage 必须显式默认 true —— Vue 对未传的 Boolean prop 自动取 false,
+// 否则所有未显式传参的页面(搜索/工具库/资源库/详情页)图片将永远不渲染
+const props = withDefaults(
+  defineProps<{
+    entry: Entry
+    meta?: CardMeta
+    showImage?: boolean
+    highlight?: string[]
+  }>(),
+  { showImage: true }
+)
 
 const imgFailed = ref(false)
 const imgRetryCount = ref(0)
