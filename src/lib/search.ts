@@ -31,6 +31,11 @@ export const searchState = reactive<SearchState>({
   error: null,
 })
 
+// 诊断暴露:便于在生产页面直接检查内存中的检索记录
+if (typeof window !== 'undefined') {
+  ;(window as unknown as Record<string, unknown>).__searchState = searchState
+}
+
 let loadPromise: Promise<void> | null = null
 
 /** 加载全部分块(幂等)。onProgress(done, total) 汇报并行拉取进度。 */

@@ -22,6 +22,23 @@ const props = defineProps<{
 }>()
 
 const imgFailed = ref(false)
+const imgRetryCount = ref(0)
+// 图床偶发瞬时失败(弱网/并发抖动),自动重试最多 2 次(递增延迟),仍失败才隐藏
+function onImgError(e: Event) {
+  const el = e.target as HTMLImageElement
+  const w = window as unknown as Record<string, number>
+  w.__imgErrs = (w.__imgErrs || 0) + 1
+  const src = props.entry.image
+  if (!src || imgRetryCount.value >= 2) {
+    imgFailed.value = true
+    return
+  }
+  imgRetryCount.value++
+  const delay = imgRetryCount.value === 1 ? 1200 : 3500
+  setTimeout(() => {
+    el.src = src.includes('?') ? `${src}&r=${imgRetryCount.value}` : `${src}?r=${imgRetryCount.value}`
+  }, delay)
+}
 const isQuote = computed(() => props.meta?.group === 'quote' || !!props.entry.text)
 const groupLabel = computed(() => (props.meta ? GROUP_LABELS[props.meta.group] || props.meta.category : ''))
 const groupClass = computed(() => (props.meta ? `cat-${props.meta.group}` : ''))
@@ -35,7 +52,7 @@ const summaryParts = computed(() => splitHighlight(props.entry.summary, props.hi
 <template>
   <article class="card">
     <div v-if="entry.image && showImage !== false && !imgFailed" class="card-img">
-      <img :src="entry.image" loading="lazy" referrerpolicy="no-referrer" @error="imgFailed = true" />
+      <img :src="entry.image" loading="lazy" referrerpolicy="no-referrer" @error="onImgError" />
     </div>
 
     <template v-if="isQuote && entry.text">

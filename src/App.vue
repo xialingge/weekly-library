@@ -52,6 +52,7 @@ onMounted(async () => {
         <RouterLink :to="{ name: 'home' }">首页</RouterLink>
         <RouterLink :to="{ name: 'search' }">搜索</RouterLink>
         <RouterLink :to="{ name: 'tools' }">工具库</RouterLink>
+        <RouterLink :to="{ name: 'library' }">资源库</RouterLink>
         <RouterLink :to="{ name: 'quotes' }">金句</RouterLink>
         <RouterLink :to="{ name: 'stats' }">统计</RouterLink>
       </nav>

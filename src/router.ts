@@ -9,6 +9,7 @@ export const router = createRouter({
     { path: '/source/:id/:n', name: 'issue', component: () => import('./views/IssueDetailView.vue') },
     { path: '/search', name: 'search', component: () => import('./views/SearchView.vue') },
     { path: '/tools', name: 'tools', component: () => import('./views/ToolsView.vue') },
+    { path: '/library/:group?', name: 'library', component: () => import('./views/LibraryView.vue') },
     { path: '/quotes', name: 'quotes', component: () => import('./views/QuotesView.vue') },
     { path: '/stats', name: 'stats', component: () => import('./views/StatsView.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' },
