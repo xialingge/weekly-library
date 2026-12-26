@@ -14,12 +14,12 @@ const SECTION_ALIASES = [
   { re: /^(科技动态|一句话新闻|新闻|随想|新奇|资讯)$/, group: 'news', name: '科技动态' },
   { re: /^文章$/, group: 'article', name: '文章' },
   { re: /^教程$/, group: 'article', name: '教程' },
-  { re: /^工具$/, group: 'tool', name: '工具' },
-  { re: /^AI\s*相关$/i, group: 'ai', name: 'AI 相关' },
+  { re: /^(工具|软件)$/, group: 'tool', name: '工具' },
+  { re: /^AI\s*相关.*$/i, group: 'ai', name: 'AI 相关' },
   { re: /^资源$/, group: 'resource', name: '资源' },
-  { re: /^图片$/, group: 'image', name: '图片' },
+  { re: /^(图片|本周图片|每周图片|图片和视频|图片与视频|图片[:：].*)$/, group: 'image', name: '图片' },
   { re: /^(文摘|评论)$/, group: 'excerpt', name: '文摘' },
-  { re: /^(言论|本周金句|金句|言论与数字)$/, group: 'quote', name: '言论' },
+  { re: /^(言论|本周金句|金句|言论与数字|言论和数字|言论和数据)$/, group: 'quote', name: '言论' },
   { re: /^(往年回顾|历史上的本周|回顾)$/, group: 'skip', name: '往年回顾' },
   { re: /^(欢迎订阅|订阅|赞助|广告)$/, group: 'skip', name: '赞助' },
   { re: /^(完)$/, group: 'skip', name: '完' },
@@ -73,6 +73,8 @@ function classifySection(rawName, seenFixed) {
     return { group: 'activity', name: base || bracket[1] }
   }
   if (!seenFixed) return { group: 'theme', name: base } // 首个固定栏目之前 → 主题文章
+  // 早期期刊有用链接当栏目标题的脏数据,给个可读名
+  if (/^[(（]?\s*(https?:\/\/)/.test(base)) return { group: 'other', name: '延伸阅读' }
   return { group: 'other', name: base }
 }
 
