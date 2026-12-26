@@ -1,11 +1,10 @@
-# 站点代码变更时重新构建发布(数据更新由 update-data.yml 全权负责)
+# 任何推送到 main 的变更(代码或数据)都会重新构建发布;
+# 与 update-data.yml 共用并发组,排队串行发布,不会互相打断
 name: 发布站点
 
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - 'data/**'
   workflow_dispatch:
 
 permissions:
@@ -14,7 +13,7 @@ permissions:
 
 concurrency:
   group: pages-deploy
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
