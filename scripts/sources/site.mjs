@@ -13,6 +13,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fetchTexts } from '../lib/gh.mjs'
+import { preserveAnnotations } from '../lib/preserve-annotations.mjs'
 
 function stripUtm(url) {
   if (!url) return url
@@ -150,7 +151,9 @@ export async function runSite(source, { dataDir, full = false, limit = null, log
     if (!pages[i]) log.warn(`[${source.id}] 页面抓取失败,跳过: ${post.path}`)
     const issue = buildIssue(source, post, date)
     if (!issue.entryCount) continue
-    await fs.writeFile(path.join(issuesDir, `${issue.number ?? i}.json`), JSON.stringify(issue))
+    const issuePath = path.join(issuesDir, `${issue.number ?? i}.json`)
+    await preserveAnnotations(issuePath, issue) // 全量重建时保全 LLM 标注
+    await fs.writeFile(issuePath, JSON.stringify(issue))
     newIssues.push({
       number: issue.number,
       file: post.path,

@@ -5,6 +5,7 @@
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { preserveAnnotations } from '../lib/preserve-annotations.mjs'
 
 const SUMMARY_MAX = 300
 
@@ -96,7 +97,9 @@ export async function runRss(source, { dataDir, full = true, log = console } = {
       entryCount: 1,
       parsed: true,
     }
-    await fs.writeFile(path.join(issuesDir, `${seq}.json`), JSON.stringify(issue))
+    const issuePath = path.join(issuesDir, `${seq}.json`)
+    await preserveAnnotations(issuePath, issue) // 全量重建时保全 LLM 标注
+    await fs.writeFile(issuePath, JSON.stringify(issue))
     indexIssues.push({
       number: seq,
       file: null,

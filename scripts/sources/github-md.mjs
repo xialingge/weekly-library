@@ -7,6 +7,7 @@ import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { fetchTree, fetchTexts, parseRepo } from '../lib/gh.mjs'
+import { preserveAnnotations } from '../lib/preserve-annotations.mjs'
 import { parseIssue as parseRuanyf, parseReadmeIndex } from './ruanyf-weekly.mjs'
 import { parseIssue as parseGeneric } from './generic-md.mjs'
 
@@ -156,7 +157,9 @@ export async function runGithubMd(source, { dataDir, full = false, limit = null,
         ? `${source.originalBase.replace(/\/*$/, '')}/${file}`
         : `https://github.com/${owner}/${repo}/blob/${ref}/${file}`
 
-    await fs.writeFile(path.join(issuesDir, `${issue.number}.json`), JSON.stringify(issue))
+    const issuePath = path.join(issuesDir, `${issue.number}.json`)
+    await preserveAnnotations(issuePath, issue) // 全量重建时保全 LLM 标注
+    await fs.writeFile(issuePath, JSON.stringify(issue))
     entryTotal += issue.entryCount || 0
     newIssues.push({
       number: issue.number,
